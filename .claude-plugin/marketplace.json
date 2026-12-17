@@ -1,0 +1,15 @@
+{
+  "name": "noctuai-official",
+  "owner": {
+    "name": "Noctuai Sp. z o.o.",
+    "email": "contact@noctuai.com"
+  },
+  "plugins": [
+    {
+      "name": "noctuai-skills",
+      "source": "./",
+      "description": "Official skills for operating on-premise Noctuai video analytics via MCP, provisioning RTSP camera YAML fleets, wiring Milestone/Bosch/Modbus bridges, and verifying air-gap installs.",
+      "version": "2.0.0"
+    }
+  ]
+}
