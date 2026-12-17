@@ -1,0 +1,30 @@
+name: Validate Skills & IP Hygiene
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyYAML
+        run: pip install pyyaml
+      - name: Validate JSON manifests & Python scripts
+        run: |
+          python3 -m json.tool plugin.json >/dev/null
+          python3 -m json.tool .claude-plugin/plugin.json >/dev/null
+          python3 -m json.tool .claude-plugin/marketplace.json >/dev/null
+          python3 -B -m py_compile skills/noctuai-camera-provisioning/scripts/validate_cameras_yaml.py
+          python3 -B -m py_compile skills/noctuai-vms-scada-bridges/scripts/validate_bridges_mapping.py
+      - name: Check zero private keys or internal-only identifiers
+        run: |
+          if grep -RInE "BEGIN (RSA |EC |OPENSSH |)PRIVATE KEY|nct_live_[A-Za-z0-9]{20,}|NCT_ED25519_PRIVATE_KEY" . --exclude-dir=.git --exclude=ip-and-schema-guard.yml; then
+            echo "Secret pattern detected!" >&2
+            exit 1
+          fi
