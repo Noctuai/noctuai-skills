@@ -1,0 +1,18 @@
+{
+  "name": "noctuai-skills",
+  "displayName": "Noctuai On-Premise Vision & MCP Skills",
+  "version": "2.0.0",
+  "description": "Official skills for operating on-premise Noctuai video analytics via MCP, provisioning RTSP camera YAML fleets, wiring Milestone/Bosch/Modbus bridges, and verifying air-gap installs.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Noctuai Sp. z o.o.",
+    "url": "https://noctuai.com/"
+  },
+  "homepage": "https://noctuai.com/docs/agent-skills-and-toolkits/",
+  "repository": "https://github.com/Noctuai/noctuai-skills",
+  "suggestedPrompts": [
+    "Audit Noctuai GPU stream health and active alarms via MCP read_only tools",
+    "Generate and validate a bridges-mapping.yaml pinout for Bosch BVMS and Siemens Modbus TCP coils",
+    "Verify Noctuai air-gap bundle Ed25519 signature and launch output-muted Web UI Shadow-Mode"
+  ]
+}
