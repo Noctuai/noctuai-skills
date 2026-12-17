@@ -1,0 +1,24 @@
+{
+  "name": "noctuai-skills",
+  "version": "2.0.0",
+  "description": "Official skills for operating on-premise Noctuai video analytics via MCP, provisioning RTSP camera YAML fleets, wiring Milestone/Bosch/Modbus bridges, and verifying air-gap installs.",
+  "author": {
+    "name": "Noctuai Sp. z o.o.",
+    "email": "contact@noctuai.com",
+    "url": "https://noctuai.com/"
+  },
+  "homepage": "https://noctuai.com/docs/agent-skills-and-toolkits/",
+  "repository": "https://github.com/Noctuai/noctuai-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "noctuai",
+    "mcp",
+    "computer-vision",
+    "cctv",
+    "scada",
+    "milestone-xprotect",
+    "bosch-bvms",
+    "modbus",
+    "on-premise"
+  ]
+}
