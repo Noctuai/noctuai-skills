@@ -28,10 +28,10 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 Store the offline license key in `self-serve/license.key` (never pass secret tokens on CLI `argv` where they appear in `ps aux`) and bind strictly to the OT management NIC IP (`--bind-ip`; defaults to `127.0.0.1` so Camera VLAN NIC 1 is never exposed):
 
 ```bash
-# Option A: Online self-serve installer (~198 MB)
+# Option A: Online self-serve installer (~245 MB)
 sudo ./install-online.sh --license-file self-serve/license.key --bind-ip <OT_MGMT_NIC_IP> --san <OT_MGMT_NIC_IP>
 
-# Option B: Zero-internet Air-Gap USB bundle (~5.62 GB zstd; verifies images.sha256 before docker load)
+# Option B: Zero-internet Air-Gap USB bundle (~11.87 GB zstd; verifies images.sha256 before docker load)
 sudo ./offline-images/load-airgap-images.sh --license-file self-serve/license.key --bind-ip <OT_MGMT_NIC_IP> --san <OT_MGMT_NIC_IP>
 ```
 
