@@ -3,6 +3,7 @@ name: Validate Skills & IP Hygiene
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
 
 jobs:
@@ -22,9 +23,74 @@ jobs:
           python3 -m json.tool .claude-plugin/marketplace.json >/dev/null
           python3 -B -m py_compile skills/noctuai-camera-provisioning/scripts/validate_cameras_yaml.py
           python3 -B -m py_compile skills/noctuai-vms-scada-bridges/scripts/validate_bridges_mapping.py
+      - name: Regression-test validators against all 13 v2.2.0 presets and 512-zone bridges-mapping
+        run: |
+          python3 - <<'PY'
+          import subprocess, sys, tempfile
+          from pathlib import Path
+          import yaml
+
+          cam_val = Path("skills/noctuai-camera-provisioning/scripts/validate_cameras_yaml.py")
+          br_val = Path("skills/noctuai-vms-scada-bridges/scripts/validate_bridges_mapping.py")
+
+          presets_13 = [
+              "industrial_hall", "high_steam", "waste_recycling", "outdoor_pv",
+              "road_tunnel", "wildfire_forest", "flare_stack", "perimeter_intruder",
+              "hse_ppe_compliance", "hse_fall_safety", "care_home",
+              "spatial_line_dwell", "custom_ai_prompt",
+          ]
+          aliases = ["outdoor_wildfire", "perimeter_intrusion", "custom_prompt", "photo_inspection"]
+
+          with tempfile.TemporaryDirectory() as td:
+              td_p = Path(td)
+              cam_ok = td_p / "cameras_ok.yaml"
+              cam_ok.write_text(yaml.safe_dump({
+                  "cameras": [
+                      {
+                          "name": f"cam-{p}",
+                          "rtspUrl": f"rtsp://10.10.0.10:554/{p}",
+                          "preset": p,
+                          "roi": [0.05, 0.05, 0.95, 0.95],
+                          "exclusionZones": [[[0.1, 0.1], [0.3, 0.1], [0.3, 0.3], [0.1, 0.3]]],
+                          "subZones": [{"id": "sz-1", "polygon": [[0.1, 0.5], [0.9, 0.5], [0.9, 0.9], [0.1, 0.9]]}],
+                      }
+                      for p in presets_13 + aliases
+                  ]
+              }), encoding="utf-8")
+              assert subprocess.run([sys.executable, str(cam_val), str(cam_ok)]).returncode == 0
+
+              cam_bad = td_p / "cameras_bad.yaml"
+              cam_bad.write_text(yaml.safe_dump({
+                  "cameras": [{"name": "bad", "rtspUrl": "rtsp://10.0.0.1/s", "preset": "nonexistent_preset"}]
+              }), encoding="utf-8")
+              assert subprocess.run([sys.executable, str(cam_val), str(cam_bad)]).returncode != 0
+
+              br_ok = td_p / "bridges_ok.yaml"
+              br_ok.write_text(yaml.safe_dump({
+                  "schema": "noctuai.bridges.mapping.v2",
+                  "supervision": {
+                      "bvmsFaultVirtualInput": 512,
+                      "modbus": {"watchdogCoil": 1, "maintenanceMuteCoil": 2, "degradedFaultCoil": 3, "zoneCoilStart": 11, "maxZoneCoils": 512, "flareRegisterBase": 40601},
+                  },
+                  "mappings": [
+                      {"cameraId": "cam-01", "analytic": "FireSmokeTunnel", "subZone": "near", "bvmsVirtualInput": 11, "modbusCoil": 11, "holdingRegisterConfidence": 40011},
+                      {"cameraId": "cam-99", "analytic": "FireSmokeTunnel", "subZone": "far", "bvmsVirtualInput": 511, "modbusCoil": 522, "holdingRegisterConfidence": 40522},
+                  ],
+              }), encoding="utf-8")
+              assert subprocess.run([sys.executable, str(br_val), str(br_ok)]).returncode == 0
+
+              br_bad = td_p / "bridges_bad.yaml"
+              br_bad.write_text(yaml.safe_dump({
+                  "schema": "noctuai.bridges.mapping.v2",
+                  "supervision": {"bvmsFaultVirtualInput": 512},
+                  "mappings": [{"cameraId": "c1", "analytic": "FireSmoke", "bvmsVirtualInput": 512, "modbusCoil": 11}],
+              }), encoding="utf-8")
+              assert subprocess.run([sys.executable, str(br_val), str(br_bad)]).returncode != 0
+          print("CI_REGRESSION_TESTS=PASSED")
+          PY
       - name: Check zero private keys or internal-only identifiers
         run: |
-          if grep -RInE "BEGIN (RSA |EC |OPENSSH |)PRIVATE KEY|nct_live_[A-Za-z0-9]{20,}|NCT_ED25519_PRIVATE_KEY" . --exclude-dir=.git --exclude=ip-and-schema-guard.yml; then
-            echo "Secret pattern detected!" >&2
+          if grep -RInE "BEGIN (RSA |EC |OPENSSH |)PRIVATE KEY|nct_live_[A-Za-z0-9]{20,}|NCT_ED25519_PRIVATE_KEY|OVHcloud|Hetzner|RT-DETR|ROITube|YOLOX|Qwen|WeVisOne|RTMPose|\.onnx\.enc|Caltrans|Caldecott|IndustrialEnet|FloraCraft" . --exclude-dir=.git --exclude=ip-and-schema-guard.yml; then
+            echo "Secret or trade-secret pattern detected!" >&2
             exit 1
           fi
