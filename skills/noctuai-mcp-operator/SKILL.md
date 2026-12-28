@@ -1,11 +1,11 @@
 ---
 name: noctuai-mcp-operator
-description: Connect to and operate an on-premise Noctuai video analytics server via its built-in Model Context Protocol (MCP) server (/api/v2/mcp Streamable HTTP or CLI stdio bridge). Use when auditing GPU/disk/stream health, generating EHS shift handover reports, dry-running plain-text prompt rules, or triaging CCTV detections.
+description: Connect to and operate an on-premise Noctuai v2.2.0 video analytics server via its built-in Model Context Protocol (MCP) server (/api/v2/mcp Streamable HTTP or CLI stdio bridge) across all 11 RBAC-scoped tools. Use when auditing GPU/disk/stream health, inspecting flare telemetry, generating EHS shift handover reports, dry-running plain-text prompt rules, or triaging CCTV detections.
 ---
 
-# Noctuai MCP Operator Skill
+# Noctuai MCP Operator Skill (`v2.2.0`)
 
-Operate a deployed **Noctuai** on-premise appliance safely across its **10 RBAC-scoped MCP tools**, **4 resources**, and **2 operational prompts**.
+Operate a deployed **Noctuai** on-premise appliance safely across its **11 RBAC-scoped MCP tools**, **4 resources**, and **2 operational prompts**.
 
 ## 1. Prerequisites & Connection Modes
 
@@ -50,13 +50,14 @@ The built-in MCP server (`POST https://<NOCTUAI_HOST>:8443/api/v2/mcp`) is **dis
 }
 ```
 
-## 2. Tool Selection Playbook (`6 read_only` + `4 admin`)
+## 2. Tool Selection Playbook (`7 read_only` + `4 admin`)
 
 | Task | MCP Tool | Required Role | Safe Operational Pattern |
 | :--- | :--- | :---: | :--- |
 | Check GPU VRAM, active streams, disk reserve & license seats | `noctuai_get_system_status` | `read_only` | Run first before adding streams or troubleshooting latency |
 | Audit camera presets, ROIs & exclusion polygons | `noctuai_list_cameras` | `read_only` | Verify `preset`, `overlayMode`, and `exclusionZones` |
 | Fetch live annotated frame (requires snapshot permission) | `noctuai_get_camera_snapshot` | `read_only` | Local on-LAN LLM only; inspect glare/occlusion |
+| Read live Core 8 gas flare combustion & smoke telemetry | `noctuai_get_flare_telemetry` | `read_only` | Inspect pilot presence, rolling EPA Method 22 timers & smoke opacity |
 | Search historical alarms & shift incidents | `noctuai_query_events` | `read_only` | Filter by `cameraId`, `analyticsType`, `since`, `triageStatus` |
 | Run OCR, QR/Barcode & object count on a snapshot | `noctuai_inspect_image` | `read_only` | Synchronous MES/ERP/switchgear inspection (`<= 8 MiB`) |
 | Dry-run a plain-text rule before arming alarms | `noctuai_test_custom_prompt` | `read_only` | Test `presence` / `absence` / `count_gt` on live RTSP frame first |
