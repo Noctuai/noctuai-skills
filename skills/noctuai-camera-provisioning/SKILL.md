@@ -1,33 +1,40 @@
 ---
 name: noctuai-camera-provisioning
-description: Provision, validate, and tune RTSP IP camera fleets on Noctuai using declarative cameras.yaml files, REST API v2 (/api/v2/cameras), 11 domain presets, polygon exclusion zones, and sub-zone hot-work mutes.
+description: Provision, validate, and tune RTSP IP camera fleets on Noctuai v2.2.0 using declarative cameras.yaml files, all 13 domain presets (plus transparent aliases), polygon exclusion zones, and sub-zone hot-work mutes.
 ---
 
-# Noctuai Camera Fleet Provisioning Skill
+# Noctuai Camera Fleet Provisioning Skill (`v2.2.0`)
 
 Use this skill when onboarding RTSP/ONVIF cameras from Axis, Bosch, Hanwha, Dahua, Hikvision, Mobotix, or NVR dual-streams onto Noctuai.
 
-## 1. Choosing the Right Domain Preset (`11` Built-In Presets)
+## 1. Choosing the Right Domain Preset (`13` Canonical Presets)
 
-| Preset ID | Target Environment | Recommended Mounting & Notes |
+Fire and flare presets are grouped into **Industrial Core** (`industrial_hall`, `high_steam`, `waste_recycling`, `outdoor_pv`) and **Critical Infrastructure** (`road_tunnel`, `wildfire_forest`, `flare_stack`), allowing at most one active fire/flare preset per stream, freely combinable with safety, perimeter, and prompt presets.
+
+| Preset ID | Commercial Tier / Group | Target Environment & Mounting Guidance |
 | :--- | :--- | :--- |
-| `industrial_hall` | High-bay warehouses, manufacturing, logistics (`8–25 m` roofs) | Mount `4.5–9.0 m` below roof thermal cushion (or `10–16 m` crane columns tilted `15–35°` down; `>= 25–35 px/m`) |
-| `high_steam` | Plastics extruders, paper mills, wash bays with condensing steam | Keeps full machine zone armed using temporal vapor-dissipation filtering |
-| `road_tunnel` | Highway & rail tunnels (`50–120 m` spacing, `1080p @ 3.2 FPS`) | `45–50` streams per RTX A4500 / L4; immune to wet-asphalt glare & amber strobes |
-| `outdoor_wildfire` | Recycling yards, timber depots, solar PV farms, forest perimeters | Fixed or PTZ preset tours; separates rising smoke from low clouds |
-| `flare_stack` | Oil & gas flare pilot flame & visible smoke (US EPA Method 22) | Continuous pilot presence + smoke duration telemetry over MQTT v2 |
-| `hse_ppe_compliance` | Loading docks, crane bays, plant gates (`2.8–4.5 m` mount) | Hardhat & hi-vis vest verification with zero facial biometrics (GDPR / EU AI Act) |
-| `hse_fall_safety` | Pump rooms, switchgear corridors, lone-worker bays (`2.8–4.5 m`) | Posture-time latch separates technician kneeling from actual collapse |
-| `care_home` | Hospitals, senior care & clinical rooms (incl. `1:1` overhead Fisheye) | Pair with polygon `exclusionZones` over beds/sofas for zero sleep false alarms |
-| `perimeter_intrusion` | Substations, rail sidings, fenced yards, robotic cell cages | Supports polygon zones, directional `A -> B` tripwires & dwell time (`> X s`) |
-| `custom_prompt` | Bespoke facility hazards defined in plain text | Runs 100% locally on the shared GPU vision-language worker (`0` cloud calls) |
-| `photo_inspection` | Triggered MES/ERP quality & electrical cabinet OCR/QR checks | Synchronous `POST /api/v2/inspect-image` (`<= 8 MiB` JPEG/PNG) |
+| `industrial_hall` | Industrial Core | High-bay warehouses, manufacturing, logistics (`8–25 m` roofs; mount `4.5–9.0 m` below thermal cushion or `10–16 m` crane columns angled `15–35°` down; `>= 25–35 px/m`) |
+| `high_steam` | Industrial Core | Plastics extruders, paper mills, wash bays with condensing steam (temporal vapor-dissipation filtering keeps full machine zone armed) |
+| `waste_recycling` | Industrial Core | Waste bunkers, sorting halls, RDF/recycling yards (`>= 4 MP` / `1080p`; handles dust & mobile machinery) |
+| `outdoor_pv` | Industrial Core | Solar PV farms, timber yards, outdoor storage lots (`20–400 m`; alias: `outdoor_wildfire`) |
+| `road_tunnel` | Critical Infrastructure | Highway & rail tunnels (`50–120 m` spacing, `1080p @ 3.2 FPS`; up to `48` 2-stage / `42` 3-stage streams per L4; aliases: `ev_parking`, `underground_parking`) |
+| `wildfire_forest` | Critical Infrastructure | Long-range forestry watchtowers (`1–15 km`; supports `live_5fps` or `timelapse_30_60s` cadence, mast stabilization & PTZ slew blanking; aliases: `forest_horizon`, `forestry_watchtower`) |
+| `flare_stack` | Critical Infrastructure | Oil & gas flare pilot flame & visible smoke (US EPA Method 22 & EU 2024/1787; `1 Hz` Core 8 telemetry & Modbus `40601..40611`) |
+| `hse_ppe_compliance` | Safety & Prompt | Loading docks, crane bays, plant gates (`2.8–4.5 m` mount, `< 20–25 m`; hardhat & hi-vis vest with zero facial biometrics) |
+| `hse_fall_safety` | Safety & Prompt | Pump rooms, switchgear corridors, lone-worker bays (`2.8–4.5 m` mount; posture-time latch separates kneeling from collapse) |
+| `care_home` | Safety & Prompt | Hospitals, senior care & clinical rooms (incl. `1:1` overhead Fisheye; pair with `exclusionZones` over beds/sofas) |
+| `perimeter_intruder` | Safety & Prompt | Substations, rail sidings, fenced yards, robotic cell cages (alias: `perimeter_intrusion`) |
+| `spatial_line_dwell` | Safety & Prompt | Directional `A -> B` tripwires, wrong-way lines, zone dwell (`> X s`), and triggered MES/ERP photo inspection (alias: `photo_inspection`) |
+| `custom_ai_prompt` | Safety & Prompt | Bespoke facility hazards defined in plain text (`presence` / `absence` / `count_gt`; runs 100% locally on `>= 16 GB` GPU with `--stage3 on`; alias: `custom_prompt`) |
+
+*(Transparent backwards-compatible aliases accepted by both `nct-vision-engine` and `validate_cameras_yaml.py`: `outdoor_wildfire -> outdoor_pv`, `perimeter_intrusion -> perimeter_intruder`, `custom_prompt -> custom_ai_prompt`, `photo_inspection -> spatial_line_dwell`, `waste_landfill` / `waste_bunker` / `sorting_plant -> waste_recycling`, `forest_horizon` / `forestry_watchtower -> wildfire_forest`, `ev_parking` / `underground_parking -> road_tunnel`.)*
 
 ## 2. Declarative `cameras.yaml` Fleet Sync
 
-Validate your YAML first with `python3 scripts/validate_cameras_yaml.py cameras.yaml`, then apply idempotently:
+Validate your YAML offline first with `python3 scripts/validate_cameras_yaml.py cameras.yaml`, then apply idempotently:
 
 ```bash
+python3 scripts/validate_cameras_yaml.py cameras.yaml
 nct-vision-engine camera apply cameras.yaml
 ```
 
@@ -50,9 +57,14 @@ cameras:
     preset: "high_steam"
     roi: [0.0, 0.0, 1.0, 1.0]
 
+  - name: "Forestry Watchtower Sector North"
+    rtspUrl: "rtsp://10.20.9.10:554/live"
+    preset: "wildfire_forest"
+    roi: [0.0, 0.08, 1.0, 0.78]
+
   - name: "Forklift Dock Gate B"
     rtspUrl: "rtsp://10.20.4.14:554/Streaming/Channels/102"
-    preset: "hse_ppe_compliance"
+    preset: "custom_ai_prompt"
     overlayMode: "alarms_only"
     vlmGateEnabled: true
     customPromptRule:
